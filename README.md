@@ -47,7 +47,7 @@ url-shortner/
 ### 1. Clone & Install
 
 ```bash
-git clone https://github.com/<your-username>/url-shortener.git
+git clone https://github.com/dhyeysavalia01/url-shortener.git
 cd url-shortener
 python3 -m venv venv
 source venv/bin/activate
