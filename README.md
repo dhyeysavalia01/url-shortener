@@ -4,7 +4,7 @@ A fast, full-stack URL shortener built with **FastAPI**, **MySQL**, and a clean 
 
 ## Architecture
 
-![Architecture Diagram](./arc.png)
+![Architecture Diagram](./arc.png?v=2)
 
 ## Features
 
