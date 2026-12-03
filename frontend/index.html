@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SnipLink — URL Shortener & Analytics</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+          </svg>
+        </div>
+        <div>
+          <h1>SnipLink</h1>
+          <p class="subtitle">Fast, trackable, expiring short links</p>
+        </div>
+      </div>
+
+      <div class="api-key-bar">
+        <span id="keyStatusBadge" class="status-pill status-warn">No API Key</span>
+        <div class="key-input-wrap">
+          <input
+            type="password"
+            id="apiKeyInput"
+            placeholder="Enter X-API-Key..."
+            autocomplete="off"
+          />
+          <button type="button" id="toggleKeyBtn" class="icon-btn" title="Show/Hide API Key">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          </button>
+        </div>
+        <button type="button" id="saveKeyBtn" class="btn btn-secondary btn-sm">Save Key</button>
+      </div>
+    </header>
+
+    <main class="main-grid">
+      <!-- Shorten Form Card -->
+      <section class="card shorten-card">
+        <div class="card-header">
+          <h2>Shorten a URL</h2>
+          <span class="badge">Protected by API Key</span>
+        </div>
+
+        <form id="shortenForm" class="shorten-form">
+          <div class="field">
+            <label for="originalUrl">Destination URL</label>
+            <input
+              type="url"
+              id="originalUrl"
+              placeholder="https://example.com/very/long/path"
+              required
+            />
+          </div>
+
+          <div class="form-row">
+            <div class="field">
+              <label for="customCode">Custom Short Code <span class="muted">(optional)</span></label>
+              <div class="prefix-input">
+                <span id="hostPrefix" class="prefix-text">localhost:8000/</span>
+                <input
+                  type="text"
+                  id="customCode"
+                  placeholder="github"
+                  maxlength="20"
+                  pattern="[a-zA-Z0-9_-]{3,20}"
+                  title="3-20 characters: letters, numbers, hyphens, or underscores"
+                />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="expiresAt">Expiration <span class="muted">(optional)</span></label>
+              <input type="datetime-local" id="expiresAt" />
+              <div class="preset-chips">
+                <button type="button" class="chip" data-hours="1">+1h</button>
+                <button type="button" class="chip" data-hours="24">+24h</button>
+                <button type="button" class="chip" data-hours="168">+7d</button>
+                <button type="button" class="chip chip-clear" id="clearExpiryBtn">Never</button>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" id="submitBtn" class="btn btn-primary">
+            <span>Create Short Link</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="5" y1="12" x2="19" y2="12" />
+              <polyline points="12 5 19 12 12 19" />
+            </svg>
+          </button>
+        </form>
+
+        <div id="resultBanner" class="result-banner hidden">
+          <div class="result-info">
+            <span class="result-label">Short link ready</span>
+            <a id="resultLink" href="#" target="_blank" rel="noopener noreferrer"></a>
+            <span id="resultMeta" class="result-meta"></span>
+          </div>
+          <button type="button" id="copyResultBtn" class="btn btn-secondary btn-sm">Copy</button>
+        </div>
+      </section>
+
+      <!-- Analytics Overview -->
+      <section class="stats-grid" aria-label="Analytics Overview">
+        <div class="stat-card">
+          <span class="stat-label">Total Links</span>
+          <strong id="statTotalUrls" class="stat-value">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Total Clicks</span>
+          <strong id="statTotalClicks" class="stat-value accent-text">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Active Links</span>
+          <strong id="statActiveUrls" class="stat-value emerald-text">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Expired Links</span>
+          <strong id="statExpiredUrls" class="stat-value rose-text">0</strong>
+        </div>
+      </section>
+
+      <!-- Daily Activity & Top Links -->
+      <section class="analytics-split">
+        <div class="card">
+          <div class="card-header">
+            <h3>Daily Activity</h3>
+            <span class="muted small">Links &amp; clicks by day</span>
+          </div>
+          <div id="dailyStatsContainer" class="daily-list">
+            <p class="empty-state">No activity recorded yet.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Top Performing</h3>
+            <span class="muted small">Most clicked links</span>
+          </div>
+          <div id="topUrlsContainer" class="top-list">
+            <p class="empty-state">No links yet.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- All Links Table -->
+      <section class="card links-card">
+        <div class="card-header links-header">
+          <div>
+            <h2>All Shortened URLs</h2>
+            <p class="muted small">Click a short link to test redirect &amp; increment analytics</p>
+          </div>
+          <div class="links-controls">
+            <input
+              type="search"
+              id="searchInput"
+              class="search-input"
+              placeholder="Filter by code or URL..."
+            />
+            <button type="button" id="refreshBtn" class="btn btn-secondary btn-sm">Refresh</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Short Link</th>
+                <th>Destination</th>
+                <th>Status</th>
+                <th>Clicks</th>
+                <th>Created</th>
+                <th>Last Accessed</th>
+                <th>Expires</th>
+                <th class="actions-col">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="urlsTableBody">
+              <tr>
+                <td colspan="8" class="empty-state">Loading links...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
